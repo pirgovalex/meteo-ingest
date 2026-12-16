@@ -1,0 +1,65 @@
+### 1. Register a weather station
+POST http://localhost:8080/api/v1/stations
+Content-Type: application/json
+
+{
+  "code": "ST-ALP-01",
+  "name": "Alpine Ridge Station",
+  "latitude": 46.5472,
+  "longitude": 7.9821,
+  "elevationMeters": 2100.0
+}
+
+### 2. Duplicate station code (expects 409 Conflict)
+POST http://localhost:8080/api/v1/stations
+Content-Type: application/json
+
+{
+  "code": "ST-ALP-01",
+  "name": "Duplicate Station",
+  "latitude": 46.5472,
+  "longitude": 7.9821,
+  "elevationMeters": 2100.0
+}
+
+### 3. Ingest a batch of sensor readings (expects 202 Accepted)
+POST http://localhost:8080/api/v1/stations/ST-ALP-01/readings/batch
+Content-Type: application/json
+
+{
+  "readings": [
+    {
+      "temperatureCelsius": 1.2,
+      "humidityPercent": 82.0,
+      "pressureHpa": 1012.0,
+      "recordedAt": "2026-12-16T10:00:00Z"
+    },
+    {
+      "temperatureCelsius": -1.5,
+      "humidityPercent": 88.0,
+      "pressureHpa": 1007.5,
+      "recordedAt": "2026-12-16T11:00:00Z"
+    }
+  ]
+}
+
+### 4. Validation failure on invalid humidity (expects 400 Bad Request)
+POST http://localhost:8080/api/v1/stations/ST-ALP-01/readings/batch
+Content-Type: application/json
+
+{
+  "readings": [
+    {
+      "temperatureCelsius": 5.0,
+      "humidityPercent": 150.0,
+      "pressureHpa": 1013.0,
+      "recordedAt": "2026-12-16T12:00:00Z"
+    }
+  ]
+}
+
+### 5. Query latest reading (uses composite index)
+GET http://localhost:8080/api/v1/stations/ST-ALP-01/readings/latest
+
+### 6. Query triggered alerts (evaluated asynchronously after commit)
+GET http://localhost:8080/api/v1/stations/ST-ALP-01/alerts
