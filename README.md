@@ -22,7 +22,7 @@ mvn test
 
 - **Sync vs. Async Boundary**: `POST /api/v1/stations/{code}/readings/batch` persists the batch inside a single `@Transactional` boundary and returns `202 Accepted` immediately. Alert evaluation (`AlertEvaluationService`) is triggered via `@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)` and `@Async("alertExecutor")` so stations never wait on rule evaluation and async workers never read uncommitted data.
 - **Pluggable Alert Rules**: `AlertRule` implementations (`FrostWarningRule`, `RapidPressureDropRule`) are injected as `List<AlertRule>` into `AlertEvaluationService`, keeping rule evaluation extensible without `if/else` chains.
-- **PostgreSQL Indexing**: `sensor_readings` has a composite index on `(station_id, recorded_at DESC)` and a unique constraint on `(station_id, recorded_at)` to serve latest-per-station lookups and time-window aggregations without full-table sorts, while preventing duplicate readings on retries.
+- **PostgreSQL Indexing**: the unique constraint on `(station_id, recorded_at)` in `sensor_readings` rejects duplicate readings on retries. Its index also serves latest-per-station lookups and time-window queries, since PostgreSQL can scan it backwards, so no separate `DESC` index is needed.
 - **Error Handling**: `GlobalExceptionHandler` maps domain and validation errors to RFC 7807 `ProblemDetail` responses (`400`, `404`, `409`, `500`).
 
 ## Sample Requests
