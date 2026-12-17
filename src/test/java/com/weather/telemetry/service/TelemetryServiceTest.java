@@ -102,4 +102,23 @@ class TelemetryServiceTest {
                 .hasMessage("from must be before or equal to to");
         verifyNoInteractions(stationService, readingRepository);
     }
+
+    @Test
+    void getReadingsRejectsNonpositiveLimit() {
+        Instant from = Instant.parse("2026-12-16T10:00:00Z");
+        Instant to = Instant.parse("2026-12-16T11:00:00Z");
+
+        assertThatThrownBy(() -> telemetryService.getReadings("ST-01", from, to, 0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("limit must be at least 1");
+        verifyNoInteractions(stationService, readingRepository);
+    }
+
+    @Test
+    void getAlertsRejectsNonpositiveLimit() {
+        assertThatThrownBy(() -> telemetryService.getAlerts("ST-01", -1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("limit must be at least 1");
+        verifyNoInteractions(stationService, alertRepository);
+    }
 }

@@ -80,6 +80,7 @@ public class TelemetryService {
     @Transactional(readOnly = true)
     public List<ReadingResponse> getReadings(String stationCode, Instant from, Instant to, int limit) {
         validateTimeRange(from, to);
+        validateLimit(limit);
         Station station = stationService.findEntityByCode(stationCode);
         return readingRepository.findByStationIdAndRecordedAtBetweenOrderByRecordedAtDesc(
                         station.getId(), from, to, PageRequest.of(0, Math.min(limit, 500)))
@@ -103,6 +104,7 @@ public class TelemetryService {
 
     @Transactional(readOnly = true)
     public List<AlertResponse> getAlerts(String stationCode, int limit) {
+        validateLimit(limit);
         Station station = stationService.findEntityByCode(stationCode);
         return alertRepository.findByStationIdOrderByTriggeredAtDesc(
                         station.getId(), PageRequest.of(0, Math.min(limit, 100)))
@@ -114,6 +116,12 @@ public class TelemetryService {
     private void validateTimeRange(Instant from, Instant to) {
         if (from.isAfter(to)) {
             throw new IllegalArgumentException("from must be before or equal to to");
+        }
+    }
+
+    private void validateLimit(int limit) {
+        if (limit < 1) {
+            throw new IllegalArgumentException("limit must be at least 1");
         }
     }
 }
