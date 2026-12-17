@@ -37,7 +37,7 @@ public class StationService {
 
     @Transactional(readOnly = true)
     public List<StationResponse> listAll() {
-        return stationRepository.findAll().stream()
+        return stationRepository.findAllByOrderByCodeAsc().stream()
                 .map(StationResponse::from)
                 .toList();
     }
