@@ -80,4 +80,26 @@ class TelemetryServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class);
         verifyNoInteractions(readingRepository, eventPublisher);
     }
+
+    @Test
+    void getReadingsRejectsReversedTimeRange() {
+        Instant from = Instant.parse("2026-12-16T11:00:00Z");
+        Instant to = Instant.parse("2026-12-16T10:00:00Z");
+
+        assertThatThrownBy(() -> telemetryService.getReadings("ST-01", from, to, 10))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("from must be before or equal to to");
+        verifyNoInteractions(stationService, readingRepository);
+    }
+
+    @Test
+    void getSummaryRejectsReversedTimeRange() {
+        Instant from = Instant.parse("2026-12-16T11:00:00Z");
+        Instant to = Instant.parse("2026-12-16T10:00:00Z");
+
+        assertThatThrownBy(() -> telemetryService.getSummary("ST-01", from, to))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("from must be before or equal to to");
+        verifyNoInteractions(stationService, readingRepository);
+    }
 }

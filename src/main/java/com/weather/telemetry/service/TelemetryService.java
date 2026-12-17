@@ -79,6 +79,7 @@ public class TelemetryService {
 
     @Transactional(readOnly = true)
     public List<ReadingResponse> getReadings(String stationCode, Instant from, Instant to, int limit) {
+        validateTimeRange(from, to);
         Station station = stationService.findEntityByCode(stationCode);
         return readingRepository.findByStationIdAndRecordedAtBetweenOrderByRecordedAtDesc(
                         station.getId(), from, to, PageRequest.of(0, Math.min(limit, 500)))
@@ -89,6 +90,7 @@ public class TelemetryService {
 
     @Transactional(readOnly = true)
     public StationSummaryResponse getSummary(String stationCode, Instant from, Instant to) {
+        validateTimeRange(from, to);
         Station station = stationService.findEntityByCode(stationCode);
         Object[] row = readingRepository.summarizeWindow(station.getId(), from, to);
         Object[] stats = (row.length > 0 && row[0] instanceof Object[] nested) ? nested : row;
@@ -107,5 +109,11 @@ public class TelemetryService {
                 .stream()
                 .map(AlertResponse::from)
                 .toList();
+    }
+
+    private void validateTimeRange(Instant from, Instant to) {
+        if (from.isAfter(to)) {
+            throw new IllegalArgumentException("from must be before or equal to to");
+        }
     }
 }
